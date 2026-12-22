@@ -1,0 +1,149 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidProduct(data, userId) {
+      return data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             (!('sku' in data) || (data.sku is string && data.sku.size() <= 40)) &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+             data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 20 &&
+             data.price is number && data.price >= 0 && data.price <= 10000000 &&
+             data.cost is number && data.cost >= 0 && data.cost <= 10000000 &&
+             data.stockQty is int && data.stockQty >= 0 && data.stockQty <= 1000000 &&
+             data.lowStockThreshold is int && data.lowStockThreshold >= 0 && data.lowStockThreshold <= 100000 &&
+             data.active is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSale(data, userId) {
+      return data.userId == userId &&
+             data.invoiceNumber is string && data.invoiceNumber.size() >= 1 && data.invoiceNumber.size() <= 30 &&
+             data.items is list && data.items.size() >= 1 && data.items.size() <= 100 && data.items[0] is map &&
+             data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 100000000 &&
+             data.discountAmount is number && data.discountAmount >= 0 && data.discountAmount <= 100000000 &&
+             data.taxRate is number && data.taxRate >= 0 && data.taxRate <= 100 &&
+             data.taxAmount is number && data.taxAmount >= 0 && data.taxAmount <= 100000000 &&
+             data.total is number && data.total >= 0 && data.total <= 100000000 &&
+             data.costTotal is number && data.costTotal >= 0 && data.costTotal <= 100000000 &&
+             data.paidAmount is number && data.paidAmount >= 0 && data.paidAmount <= 100000000 &&
+             data.changeAmount is number && data.changeAmount >= 0 && data.changeAmount <= 100000000 &&
+             data.paymentMethod in ['CASH', 'CARD', 'TRANSFER'] &&
+             data.status in ['COMPLETED', 'REFUNDED'] &&
+             (!('customerName' in data) || (data.customerName is string && data.customerName.size() <= 80)) &&
+             (!('customerPhone' in data) || (data.customerPhone is string && data.customerPhone.size() <= 30)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 200)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidStoreSettings(data, userId) {
+      return data.userId == userId &&
+             data.storeName is string && data.storeName.size() >= 1 && data.storeName.size() <= 80 &&
+             (!('storeTagline' in data) || (data.storeTagline is string && data.storeTagline.size() <= 120)) &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 30)) &&
+             (!('address' in data) || (data.address is string && data.address.size() <= 160)) &&
+             (!('taxNumber' in data) || (data.taxNumber is string && data.taxNumber.size() <= 40)) &&
+             data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 10 &&
+             data.defaultTaxRate is number && data.defaultTaxRate >= 0 && data.defaultTaxRate <= 100 &&
+             (!('receiptFooter' in data) || (data.receiptFooter is string && data.receiptFooter.size() <= 200)) &&
+             data.paperWidthMm in [58, 80, 210] &&
+             data.nextInvoiceSeq is int && data.nextInvoiceSeq >= 1 && data.nextInvoiceSeq <= 10000000 &&
+             (!('printerAddress' in data) || (data.printerAddress is string && data.printerAddress.size() <= 40)) &&
+             (!('printerName' in data) || (data.printerName is string && data.printerName.size() <= 80)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/products/{productId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(productId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(productId) &&
+                       incoming().keys().hasAll(['userId', 'name', 'category', 'unit', 'price', 'cost', 'stockQty', 'lowStockThreshold', 'active', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'name', 'sku', 'category', 'unit', 'price', 'cost', 'stockQty', 'lowStockThreshold', 'active', 'createdAt', 'updatedAt']) &&
+                       isValidProduct(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(productId) &&
+                       isValidProduct(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'sku', 'category', 'unit', 'price', 'cost', 'stockQty', 'lowStockThreshold', 'active', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(productId);
+    }
+
+    match /users/{userId}/sales/{saleId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(saleId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(saleId) &&
+                       incoming().keys().hasAll(['userId', 'invoiceNumber', 'items', 'subtotal', 'discountAmount', 'taxRate', 'taxAmount', 'total', 'costTotal', 'paidAmount', 'changeAmount', 'paymentMethod', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'invoiceNumber', 'items', 'subtotal', 'discountAmount', 'taxRate', 'taxAmount', 'total', 'costTotal', 'paidAmount', 'changeAmount', 'paymentMethod', 'status', 'customerName', 'customerPhone', 'notes', 'createdAt', 'updatedAt']) &&
+                       incoming().status == 'COMPLETED' &&
+                       isValidSale(incoming(), userId);
+
+      // Terminal state locking: only COMPLETED -> REFUNDED transition is allowed
+      allow update: if isOwner(userId) &&
+                       isValidId(saleId) &&
+                       isValidSale(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       existing().status == 'COMPLETED' &&
+                       incoming().status == 'REFUNDED' &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+      // Preserve sales audit trail
+      allow delete: if false;
+    }
+
+    match /users/{userId}/settings/{settingId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && settingId == 'store';
+
+      allow create: if isOwner(userId) &&
+                       settingId == 'store' &&
+                       incoming().keys().hasAll(['userId', 'storeName', 'currency', 'defaultTaxRate', 'paperWidthMm', 'nextInvoiceSeq', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'storeName', 'storeTagline', 'phone', 'address', 'taxNumber', 'currency', 'defaultTaxRate', 'receiptFooter', 'paperWidthMm', 'nextInvoiceSeq', 'printerAddress', 'printerName', 'createdAt', 'updatedAt']) &&
+                       isValidStoreSettings(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       settingId == 'store' &&
+                       isValidStoreSettings(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['storeName', 'storeTagline', 'phone', 'address', 'taxNumber', 'currency', 'defaultTaxRate', 'receiptFooter', 'paperWidthMm', 'nextInvoiceSeq', 'printerAddress', 'printerName', 'updatedAt']);
+
+      allow delete: if false;
+    }
+  }
+}

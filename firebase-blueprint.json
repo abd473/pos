@@ -1,0 +1,87 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "A sellable inventory item tracked inside the user's POS catalog.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "name": { "type": "string", "description": "Product display name (1-80 chars)." },
+        "sku": { "type": "string", "description": "Optional SKU or barcode (0-40 chars)." },
+        "category": { "type": "string", "description": "Category label (1-40 chars)." },
+        "unit": { "type": "string", "description": "Unit of measure (1-20 chars)." },
+        "price": { "type": "number", "description": "Selling price per unit." },
+        "cost": { "type": "number", "description": "Unit cost price for profit calculation." },
+        "stockQty": { "type": "integer", "description": "Available stock count." },
+        "lowStockThreshold": { "type": "integer", "description": "Threshold triggering low-stock alert." },
+        "active": { "type": "boolean", "description": "Whether the item appears on the POS register." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "name", "category", "unit", "price", "cost", "stockQty", "lowStockThreshold", "active", "createdAt", "updatedAt"]
+    },
+    "Sale": {
+      "title": "Sale",
+      "description": "A completed or refunded POS sales invoice with bounded line items.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "invoiceNumber": { "type": "string", "description": "Formatted sequential invoice number." },
+        "items": { "type": "array", "description": "Bounded list of sold line items (1-100 maps)." },
+        "subtotal": { "type": "number", "description": "Sum of line totals before discount and tax." },
+        "discountAmount": { "type": "number", "description": "Discount amount applied." },
+        "taxRate": { "type": "number", "description": "Tax percentage applied (0-100)." },
+        "taxAmount": { "type": "number", "description": "Calculated tax amount." },
+        "total": { "type": "number", "description": "Final invoice total." },
+        "costTotal": { "type": "number", "description": "Total cost of goods sold." },
+        "paidAmount": { "type": "number", "description": "Amount tendered by customer." },
+        "changeAmount": { "type": "number", "description": "Change returned to customer." },
+        "paymentMethod": { "type": "string", "enum": ["CASH", "CARD", "TRANSFER"] },
+        "status": { "type": "string", "enum": ["COMPLETED", "REFUNDED"] },
+        "customerName": { "type": "string", "description": "Optional customer name (0-80 chars)." },
+        "customerPhone": { "type": "string", "description": "Optional customer phone (0-30 chars)." },
+        "notes": { "type": "string", "description": "Optional invoice notes (0-200 chars)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "invoiceNumber", "items", "subtotal", "discountAmount", "taxRate", "taxAmount", "total", "costTotal", "paidAmount", "changeAmount", "paymentMethod", "status", "createdAt", "updatedAt"]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Merchant profile, tax defaults, currency, receipt footer, and printer configuration.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "storeName": { "type": "string", "description": "Store display name (1-80 chars)." },
+        "storeTagline": { "type": "string", "description": "Optional receipt subtitle (0-120 chars)." },
+        "phone": { "type": "string", "description": "Optional store phone (0-30 chars)." },
+        "address": { "type": "string", "description": "Optional store address (0-160 chars)." },
+        "taxNumber": { "type": "string", "description": "Optional VAT/Tax ID (0-40 chars)." },
+        "currency": { "type": "string", "description": "Currency symbol (1-10 chars)." },
+        "defaultTaxRate": { "type": "number", "description": "Default tax percentage (0-100)." },
+        "receiptFooter": { "type": "string", "description": "Optional footer greeting (0-200 chars)." },
+        "paperWidthMm": { "type": "integer", "enum": [58, 80, 210], "description": "Receipt paper width in millimeters." },
+        "nextInvoiceSeq": { "type": "integer", "description": "Next sequential invoice number counter." },
+        "printerAddress": { "type": "string", "description": "Optional paired Bluetooth printer MAC address." },
+        "printerName": { "type": "string", "description": "Optional paired Bluetooth printer friendly name." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "storeName", "currency", "defaultTaxRate", "paperWidthMm", "nextInvoiceSeq", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "User-scoped inventory products catalog."
+    },
+    "/users/{userId}/sales/{saleId}": {
+      "schema": { "$ref": "#/entities/Sale" },
+      "description": "User-scoped sales invoices with immutable audit trail."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "User-scoped store and printer settings (doc ID: store)."
+    }
+  }
+}

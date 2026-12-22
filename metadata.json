@@ -1,0 +1,6 @@
+{
+  "name": "نقطة برو",
+  "description": "تطبيق نقطة بيع (POS) متكامل لإدارة المبيعات والمخزون وإصدار الفواتير مع دعم الطباعة.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,28 @@
+<resources>
+    <string name="app_name">نقطة برو</string>
+    <string name="app_tagline">إدارة المبيعات والمخزون والطباعة الذكية</string>
+    <string name="nav_pos">البيع</string>
+    <string name="nav_inventory">المخزون</string>
+    <string name="nav_reports">الفواتير</string>
+    <string name="nav_settings">الإعدادات</string>
+    <string name="action_checkout">إتمام البيع</string>
+    <string name="action_add_product">إضافة منتج</string>
+    <string name="action_print">طباعة الفاتورة</string>
+    <string name="action_print_bt">طباعة بلوتوث</string>
+    <string name="action_share_receipt">مشاركة</string>
+    <string name="action_save">حفظ</string>
+    <string name="action_cancel">إلغاء</string>
+    <string name="action_delete">حذف</string>
+    <string name="action_retry">إعادة المحاولة</string>
+    <string name="cd_search">بحث</string>
+    <string name="cd_clear">مسح</string>
+    <string name="cd_cart">سلة المشتريات</string>
+    <string name="cd_increase">زيادة الكمية</string>
+    <string name="cd_decrease">تقليل الكمية</string>
+    <string name="cd_printer">طابعة</string>
+    <string name="cd_close">إغلاق</string>
+    <string name="cd_edit">تعديل</string>
+    <string name="cd_app_logo">شعار نقطة برو</string>
+    <string name="cd_empty_inventory">لا توجد منتجات في المخزون</string>
+    <string name="cd_empty_cart">السلة فارغة</string>
+</resources>
